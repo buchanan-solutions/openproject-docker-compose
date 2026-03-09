@@ -39,7 +39,7 @@ x-op-app: &app
 
 services:
   db:
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-db
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-db
     # The default here should really be 17 but is still 13 as to not break existing setups.
     # New installations using the provided .env.example will use 17 to begin with.
     # The default here will change to 17 as well with the next major update (18).
@@ -61,12 +61,12 @@ services:
   cache:
     image: memcached
     <<: *restart_policy
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-cache
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-cache
     networks:
       - backend
 
   proxy:
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-proxy
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-proxy
     build:
       context: ./proxy
       args:
@@ -82,7 +82,7 @@ services:
 
   web:
     <<: *app
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-web
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-web
     command: "./docker/prod/web"
     hostname: "${OPENPROJECT_HOST__NAME:-localhost:8080}"
     networks:
@@ -102,7 +102,7 @@ services:
       start_period: 30s
 
   autoheal:
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-autoheal
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-autoheal
     image: willfarrell/autoheal:1.2.0
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock"
@@ -113,7 +113,7 @@ services:
 
   worker:
     <<: *app
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-worker
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-worker
     command: "./docker/prod/worker"
     networks:
       - backend
@@ -124,7 +124,7 @@ services:
 
   cron:
     <<: *app
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-cron
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-cron
     command: "./docker/prod/cron"
     networks:
       - backend
@@ -135,7 +135,7 @@ services:
 
   seeder:
     <<: *app
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-seeder
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-seeder
     command: "./docker/prod/seeder"
     restart: on-failure
     networks:
@@ -143,7 +143,7 @@ services:
 
   hocuspocus:
     image: openproject/hocuspocus:17.1.2
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-openproject-hocuspocus
+    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-hocuspocus
     environment:
       SECRET: ${COLLABORATIVE_SERVER_SECRET:-OVERRIDE_ME_PLEASE}
       OPENPROJECT_URL: "${OPENPROJECT_URL:-http://web:8080}"
