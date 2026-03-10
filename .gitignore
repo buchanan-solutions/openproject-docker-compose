@@ -1,4 +1,8 @@
 .env
 
 docker-compose.override.yml
+_backups/
 backups/
+
+pgdata*/
+opdata*/

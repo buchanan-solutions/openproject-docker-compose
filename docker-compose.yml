@@ -3,14 +3,14 @@ networks:
     name: ${COMPOSE_PROJECT_NAME:-openproject}-frontend
   backend:
     name: ${COMPOSE_PROJECT_NAME:-openproject}-backend
-  # proxy:
-  #   external: true
+  proxy:
+    external: true
 
-volumes:
-  pgdata:
-    name: ${COMPOSE_PROJECT_NAME:-openproject}-pgdata
-  opdata:
-    name: ${COMPOSE_PROJECT_NAME:-openproject}-opdata
+# volumes:
+  # pgdata: # No need since we bind-mount the folder below
+  #   name: ${COMPOSE_PROJECT_NAME:-openproject}-pgdata
+  # opdata:
+  #   name: ${COMPOSE_PROJECT_NAME:-openproject}-opdata
 
 x-op-restart-policy: &restart_policy
   restart: unless-stopped
@@ -78,7 +78,11 @@ services:
     depends_on:
       - web
     networks:
-      - frontend
+      frontend:
+      proxy:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME:-openproject}-openproject-web
+
 
   web:
     <<: *app
