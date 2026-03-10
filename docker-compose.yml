@@ -15,25 +15,21 @@ volumes:
 x-op-restart-policy: &restart_policy
   restart: unless-stopped
 x-op-image: &image
-  image: openproject/openproject:${TAG:-17-slim}
+  image: openproject/openproject:${TAG:-16-slim}
 x-op-app: &app
   <<: [*image, *restart_policy]
   environment:
     OPENPROJECT_HTTPS: "${OPENPROJECT_HTTPS:-true}"
     OPENPROJECT_HOST__NAME: "${OPENPROJECT_HOST__NAME:-localhost:8080}"
-    OPENPROJECT_ADDITIONAL__HOST__NAMES: "${OPENPROJECT_ADDITIONAL__HOST__NAMES:-web}" # to allow access from hocuspocus directly
     OPENPROJECT_HSTS: "${OPENPROJECT_HSTS:-true}"
-    OPENPROJECT_RAILS__CACHE__STORE: "memcache"
+    RAILS_CACHE_STORE: "memcache"
     OPENPROJECT_CACHE__MEMCACHE__SERVER: "cache:11211"
     OPENPROJECT_RAILS__RELATIVE__URL__ROOT: "${OPENPROJECT_RAILS__RELATIVE__URL__ROOT:-}"
-    OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL: "${COLLABORATIVE_SERVER_URL:-wss://${OPENPROJECT_HOST__NAME}/hocuspocus}"
-    OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__SECRET: "${COLLABORATIVE_SERVER_SECRET:-OVERRIDE_ME_PLEASE}"
     DATABASE_URL: "${DATABASE_URL:-postgres://postgres:p4ssw0rd@db/openproject?pool=20&encoding=unicode&reconnect=true}"
     RAILS_MIN_THREADS: ${RAILS_MIN_THREADS:-4}
     RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-16}
     # set to true to enable the email receiving feature. See ./docker/cron for more options
     IMAP_ENABLED: "${IMAP_ENABLED:-false}"
-    SECRET_KEY_BASE: "${SECRET_KEY_BASE:-OVERWRITE_ME}"
   volumes:
     - "${OPDATA:-opdata}:/var/openproject/assets"
 
@@ -52,7 +48,7 @@ services:
     volumes:
       - "${PGDATA:-pgdata}:/var/lib/postgresql/data"
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-p4ssw0rd}
       POSTGRES_DB: openproject
     networks:
@@ -79,15 +75,18 @@ services:
       - web
     networks:
       - frontend
+    environment:
+      APP_HOST: web
 
   web:
     <<: *app
     container_name: ${COMPOSE_PROJECT_NAME:-openproject}-web
     command: "./docker/prod/web"
-    hostname: "${OPENPROJECT_HOST__NAME:-localhost:8080}"
     networks:
-      - frontend
-      - backend
+      frontend:
+        aliases:
+        - web
+      backend:
     depends_on:
       - db
       - cache
@@ -140,15 +139,3 @@ services:
     restart: on-failure
     networks:
       - backend
-
-  hocuspocus:
-    image: openproject/hocuspocus:17.1.2
-    container_name: ${COMPOSE_PROJECT_NAME:-openproject}-hocuspocus
-    environment:
-      SECRET: ${COLLABORATIVE_SERVER_SECRET:-OVERRIDE_ME_PLEASE}
-      OPENPROJECT_URL: "${OPENPROJECT_URL:-http://web:8080}"
-      OPENPROJECT_HTTPS: "${OPENPROJECT_HTTPS:-true}"
-    networks:
-      - backend
-      - frontend
-    <<: *restart_policy
